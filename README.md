@@ -1,3 +1,4 @@
+streamlit run app.py
 # Walmart Weekly Sales Forecasting
 
 A retail time-series machine learning project that turns weekly store and
@@ -43,6 +44,19 @@ Launch the dashboard:
 ```powershell
 streamlit run app.py
 ```
+
+## Streamlit Community Cloud
+
+Deploy the repository with `app.py` as the main file. Keep these generated
+artifacts in the repository; Streamlit Cloud does not run the training pipeline
+automatically:
+
+- `data/processed/walmart_features.csv`
+- `models/walmart_best_model.pkl`
+- `reports/model_evaluation_results.json`
+
+The dependency versions in `requirements.txt` and the Python runtime in
+`runtime.txt` are pinned for deployment compatibility.
 
 Run the focused pipeline tests:
 
