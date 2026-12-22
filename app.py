@@ -5,6 +5,7 @@ import joblib
 import pandas as pd
 import streamlit as st
 from config import FEATURE_COLUMNS, FEATURE_DATA_FILE, MODEL_FILE, TARGET_COLUMN
+from sklearn.ensemble import HistGradientBoostingRegressor
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -43,15 +44,63 @@ def ensure_artifacts():
     if MODEL_PATH.exists() and DATA_PATH.exists():
         return
 
-    from src.pipeline import prepare_features, train
+    raw_path = BASE_DIR / "data" / "raw" / "walmart_stores_sales.csv"
+    if not raw_path.exists():
+        raise FileNotFoundError(
+            f"Raw data not found: {raw_path}. Upload it to the repository "
+            "at data/raw/walmart_stores_sales.csv."
+        )
 
     if not DATA_PATH.exists():
-        df = prepare_features()
+        df = pd.read_csv(raw_path)
+        df["Date"] = pd.to_datetime(df["Date"], errors="raise")
+        df["year"] = df["Date"].dt.year
+        df["month"] = df["Date"].dt.month
+        df["day"] = df["Date"].dt.day
+        df["dayofweek"] = df["Date"].dt.day_of_week
+        df["quarter"] = df["Date"].dt.quarter
+
+        df = df.sort_values(["Store", "Dept", "Date"]).reset_index(drop=True)
+        grouped = df.groupby(["Store", "Dept"], sort=False)["Weekly_Sales"]
+        df["Lag_1"] = grouped.shift(1)
+        df["Lag_4"] = grouped.shift(4)
+        df["Lag_12"] = grouped.shift(12)
+        df["Roll_mean_3"] = grouped.transform(
+            lambda values: values.shift(1).rolling(3).mean()
+        )
+        df["Roll_mean_6"] = grouped.transform(
+            lambda values: values.shift(1).rolling(6).mean()
+        )
+        df["Roll_mean_12"] = grouped.transform(
+            lambda values: values.shift(1).rolling(12).mean()
+        )
+
+        df = df.drop(columns=["Date"]).dropna().reset_index(drop=True)
+        DATA_PATH.parent.mkdir(parents=True, exist_ok=True)
+        df.to_csv(DATA_PATH, index=False)
     else:
         df = pd.read_csv(DATA_PATH)
 
     if not MODEL_PATH.exists():
-        train(df)
+        dates = pd.to_datetime(df[["year", "month", "day"]])
+        unique_dates = dates.drop_duplicates().sort_values()
+        split_index = int(len(unique_dates) * 0.8)
+        test_start = unique_dates.iloc[split_index]
+        train_mask = dates < test_start
+
+        model = HistGradientBoostingRegressor(
+            learning_rate=0.08,
+            max_iter=200,
+            max_leaf_nodes=31,
+            l2_regularization=1.0,
+            random_state=42,
+        )
+        model.fit(
+            df.loc[train_mask, FEATURE_COLUMNS],
+            df.loc[train_mask, TARGET_COLUMN],
+        )
+        MODEL_PATH.parent.mkdir(parents=True, exist_ok=True)
+        joblib.dump(model, MODEL_PATH)
 
 
 try:
