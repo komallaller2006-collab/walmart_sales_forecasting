@@ -38,12 +38,26 @@ def load_data():
     return pd.read_csv(DATA_PATH)
 
 
+@st.cache_resource
+def ensure_artifacts():
+    if MODEL_PATH.exists() and DATA_PATH.exists():
+        return
+
+    from src.pipeline import prepare_features, train
+
+    if not DATA_PATH.exists():
+        df = prepare_features()
+    else:
+        df = pd.read_csv(DATA_PATH)
+
+    if not MODEL_PATH.exists():
+        train(df)
+
+
 try:
+    ensure_artifacts()
     model = load_model()
     df = load_data()
-except FileNotFoundError as exc:
-    st.error(f"{exc}\n\nRun `python src/pipeline.py` to prepare the data and model.")
-    st.stop()
 except Exception as exc:
     st.error(
         f"Unable to start the dashboard: {type(exc).__name__}: {exc}"
