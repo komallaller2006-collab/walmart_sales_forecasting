@@ -1,4 +1,3 @@
-streamlit run app.py
 # Walmart Weekly Sales Forecasting
 
 A retail time-series machine learning project that turns weekly store and
@@ -47,16 +46,19 @@ streamlit run app.py
 
 ## Streamlit Community Cloud
 
-Deploy the repository with `app.py` as the main file. Keep these generated
-artifacts in the repository; Streamlit Cloud does not run the training pipeline
-automatically:
+Deploy the repository with `app.py` as the main file. The recommended setup is
+to keep these generated artifacts in the repository:
 
 - `data/processed/walmart_features.csv`
 - `models/walmart_best_model.pkl`
 - `reports/model_evaluation_results.json`
 
+If a generated model or feature file is missing from the cloud checkout, the
+dashboard will build it once from `data/raw/walmart_stores_sales.csv` and cache
+the result for the running app instance.
+
 The dependency versions in `requirements.txt` and the Python runtime in
-`runtime.txt` are pinned for deployment compatibility.
+`.python-version` are pinned for deployment compatibility.
 
 Run the focused pipeline tests:
 
