@@ -44,6 +44,11 @@ try:
 except FileNotFoundError as exc:
     st.error(f"{exc}\n\nRun `python src/pipeline.py` to prepare the data and model.")
     st.stop()
+except Exception as exc:
+    st.error(
+        f"Unable to start the dashboard: {type(exc).__name__}: {exc}"
+    )
+    st.stop()
 
 required_columns = set(FEATURE_COLUMNS + [TARGET_COLUMN])
 missing_columns = sorted(required_columns.difference(df.columns))
